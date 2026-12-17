@@ -4,7 +4,7 @@ import 'package:exercise_app/Pages/Account/sign_in.dart';
 import 'package:exercise_app/Pages/Social_Pages/friend_screen.dart';
 import 'package:exercise_app/Functions/Cloud/social_services.dart';
 import 'package:exercise_app/models/social_models.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'workout_card.dart';
 
 class FeedScreen extends StatefulWidget {

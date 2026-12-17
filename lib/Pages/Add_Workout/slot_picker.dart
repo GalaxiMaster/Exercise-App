@@ -1,6 +1,6 @@
 import 'package:exercise_app/Pages/Routines/routines_draft_notifier.dart';
 import 'package:exercise_app/utils.dart'; // getDisplayName
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "3 x 8-10", or an empty string when nothing is planned.
 String targetLabel(({String sets, String reps}) target) {

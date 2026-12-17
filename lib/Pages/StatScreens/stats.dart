@@ -1,6 +1,6 @@
 import 'package:exercise_app/Providers/providers.dart';
 import 'package:exercise_app/widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gradient_borders/box_borders/gradient_box_border.dart';
 import 'package:intl/intl.dart';

@@ -1,7 +1,7 @@
 import 'package:exercise_app/Pages/Social_Pages/feed_page.dart';
 import 'package:exercise_app/Pages/home.dart';
 import 'package:exercise_app/Pages/profile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 class NavShell extends StatefulWidget {

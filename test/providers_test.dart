@@ -362,7 +362,7 @@ void main() {
       addTearDown(c.dispose);
 
       // Read both providers so both build() calls complete
-      await c.read(routineDataProvider);
+      c.read(routineDataProvider);
       await c.read(workoutDataProvider.future);
 
       await c.read(routineDataProvider.notifier).updateColor('routine_1', 'red');

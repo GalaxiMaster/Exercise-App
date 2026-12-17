@@ -1,7 +1,7 @@
 name: exercise_app
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.9.4+51
+version: 1.9.5+52
 
 environment:
   sdk: ^3.5.0
@@ -38,6 +38,7 @@ dependencies:
   nanoid: ^1.0.0
   mocktail: ^1.0.4
   equatable: ^2.1.0
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:

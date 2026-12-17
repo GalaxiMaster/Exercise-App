@@ -5,7 +5,7 @@ import 'package:exercise_app/models/exercise_screen_models.dart';
 import 'package:exercise_app/theme_colors.dart';
 import 'package:exercise_app/utils.dart'; // graphColors, getDisplayName
 import 'package:exercise_app/widgets.dart'; // DecimalMultiplierField
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Returns the chosen scale, or null if cancelled.

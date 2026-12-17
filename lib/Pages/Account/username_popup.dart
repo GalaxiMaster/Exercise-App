@@ -1,5 +1,5 @@
 import 'package:exercise_app/Functions/Cloud/social_services.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows the username dialog.
 /// - [required]: true on first launch, so it can't be dismissed without choosing a name
