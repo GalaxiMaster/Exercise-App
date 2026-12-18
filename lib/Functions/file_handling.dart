@@ -182,13 +182,12 @@ class DataImportExportService {
   }
 
   Future<File?> _pickJsonFile() async {
-    final result = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['json'],
     );
-    if (result == null || result.files.isEmpty) return null;
 
-    final path = result.files.single.path;
+    final path = picked?.path;
     return path != null ? File(path) : null;
   }
 

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:exercise_app/Providers/providers.dart';
 import 'package:exercise_app/Functions/file_handling.dart';
@@ -66,58 +65,50 @@ void _importData(ImportOption option, BuildContext context, WidgetRef ref){
 void _importDataThis(BuildContext context, StorageService storageProvider, WidgetRef ref) async{
   LoadingOverlay loadingOverlay = LoadingOverlay();
   try {
-    // Open file picker and allow the user to select a JSON file
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.custom, // Restrict to custom types
-      allowedExtensions: ['json'], // Only allow .json files
+    final PlatformFile? picked = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
     );
-    
-    if (result != null && result.files.isNotEmpty) {
-      // Get the file path
-      String? filePath = result.files.single.path;
 
-      // Read the content of the file
-      if (filePath == null) return; // TODO clean slightly and add  validation
+    if (picked == null) return; // User cancelled
+
+    final dynamic jsonData;
+    try {
       if (context.mounted) loadingOverlay.showLoadingOverlay(context);
-
-      File file = File(filePath);
-      String content = await file.readAsString();
-
-      // Parse the JSON content
-      Map<String, dynamic> jsonData = jsonDecode(content);
-      // writeData({}, append: false);
-      for (String key in jsonData.keys){
-        storageProvider.writeData(jsonData[key], append: true, path: key);
-      }
-      for (final key in jsonData.keys) {
-        for (final p in storageKeyToProviders[key] ?? const []) {
-          ref.invalidate(p);
-        }
-      }
-      // Map data = await readData();
-      showDialog(
-        // ignore: use_build_context_synchronously
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: const Text('Data written'),
-            content: Text(jsonData.toString()),
-            actions: <Widget>[
-              TextButton(
-                child: const Text('OK'),
-                onPressed: () {
-                  Navigator.of(context).pop(); // Dismiss the dialog
-                },
-              ),
-            ],
-          );
-        },
-      );
-      // Do something with the parsed JSON data
-      debugPrint("Parsed JSON data: $jsonData");
-        } else {
-      debugPrint("User canceled the picker");
+      jsonData = jsonDecode(utf8.decode(await picked.readAsBytes()));
+    } on FormatException {
+      // Not valid UTF-8 or not valid JSON: show an error to the user here
+      return;
     }
+    // writeData({}, append: false);
+    for (String key in jsonData.keys){
+      storageProvider.writeData(jsonData[key], append: true, path: key);
+    }
+    for (final key in jsonData.keys) {
+      for (final p in storageKeyToProviders[key] ?? const []) {
+        ref.invalidate(p);
+      }
+    }
+    // Map data = await readData();
+    showDialog(
+      // ignore: use_build_context_synchronously
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Data written'),
+          content: Text(jsonData.toString()),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('OK'),
+              onPressed: () {
+                Navigator.of(context).pop(); // Dismiss the dialog
+              },
+            ),
+          ],
+        );
+      },
+    );
+    debugPrint("Parsed JSON data: $jsonData");
   } catch (e) {
     debugPrint("Error picking or reading file: $e");
   }
@@ -127,24 +118,16 @@ void _importDataThis(BuildContext context, StorageService storageProvider, Widge
 void _importDataHevy(BuildContext context, StorageService storageProvider) async{
   try {
     // Open file picker and allow the user to select a JSON file
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      // type: FileType.custom,
-      // allowedExtensions: ['csv', 'CSV'],
-      allowMultiple: false, // Add this if you only want single file selection
-    );
-    
-    if (result != null && result.files.isNotEmpty && ['csv', 'CSV'].contains(result.files.single.extension)) {
-      String? filePath = result.files.single.path;
+    final PlatformFile? picked = await FilePicker.pickFile(allowedExtensions: ['csv', 'CSV']);
 
-      if (filePath == null) return; // TODO clean slightly
-
-      final file = File(filePath).openRead();
-
-      List jsonData = await file
-          .transform(utf8.decoder) // Decode bytes to UTF-8.
-          .transform(const LineSplitter()) // Convert stream to individual lines.
-          .map((line) => const CsvToListConverter().convert(line)) // Convert each line to a list.
+    if (picked != null && picked.extension?.toLowerCase() == 'csv') {
+      final List<List<dynamic>> jsonData = await picked
+          .readAsByteStream()
+          .cast<List<int>>()
+          .transform(utf8.decoder)
+          .transform(Csv(fieldDelimiter: ';', dynamicTyping: true).decoder)
           .toList();
+      
       Map records = await storageProvider.readData(path: 'records');
       Map<String, dynamic> data = _formatHevyData(jsonData, records);
       // writeData({}, append: false);
@@ -180,26 +163,16 @@ void _importDataHevy(BuildContext context, StorageService storageProvider) async
 void _importDataStrong(BuildContext context, StorageService storageProvider) async{
   try {
     // Open file picker and allow the user to select a JSON file
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      // type: FileType.custom,
-      // allowedExtensions: ['csv', 'CSV'],
-      allowMultiple: false, // Add this if you only want single file selection
-    );
-    
-    if (result != null && result.files.isNotEmpty && ['csv', 'CSV'].contains(result.files.single.extension)) {
-      // Get the file path
-      String? filePath = result.files.single.path;
+    final PlatformFile? picked = await FilePicker.pickFile(allowedExtensions: ['csv', 'CSV']);
 
-      // Read the content of the file
-      if (filePath == null) return; // TODO clean slightly
-
-      final file = File(filePath).openRead();
-
-      List jsonData = await file
-          .transform(utf8.decoder) // Decode bytes to UTF-8.
-          .transform(const LineSplitter()) // Convert stream to individual lines.
-          .map((line) => const CsvToListConverter(fieldDelimiter: ';').convert(line)) // Convert each line to a list.
+    if (picked != null && picked.extension?.toLowerCase() == 'csv') {
+      final List<List<dynamic>> jsonData = await picked
+          .readAsByteStream()
+          .cast<List<int>>()
+          .transform(utf8.decoder)
+          .transform(Csv(fieldDelimiter: ';', dynamicTyping: true).decoder)
           .toList();
+      
       Map<String, dynamic> data = _formatStrongData(jsonData);
       // writeData({}, append: false);
       storageProvider.writeData(data, append: true);
