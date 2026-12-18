@@ -19,7 +19,6 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  bool showExerciseInProgressTile = true;
   @override
   void initState() {
     super.initState();
@@ -114,16 +113,41 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
             ),
-            if (workoutInProgress && showExerciseInProgressTile)
+            if (workoutInProgress)
             Align(
               alignment: Alignment.bottomCenter,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 32),
                 child: WorkoutInProgressWidget(
-                  hideCallback: () {
-                    setState(() {
-                      showExerciseInProgressTile = false;
-                    });
+                  discardCallback: () async {
+                    showDialog(
+                      context: context,
+                      builder: (BuildContext context) {
+                        return AlertDialog(
+                          title: const Text(
+                            'Are you sure you want to discard the workout in progress?', 
+                            style: TextStyle(
+                              fontSize: 16,
+                            ),
+                          ),
+                          actions: [
+                            TextButton(
+                              child: const Text('Cancel'),
+                              onPressed: () {
+                                Navigator.of(context).pop(); // Dismiss the dialog
+                              },
+                            ),
+                            TextButton(
+                              child: const Text('Discard', style: TextStyle(color: Colors.red),),
+                              onPressed: () {
+                                ref.read(currentWorkoutProvider.notifier).writeState(<String, dynamic>{});
+                                Navigator.of(context).pop(); // Dismiss the dialog
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    );
                   },
                 ),
               )
@@ -293,9 +317,6 @@ class _HomePageState extends ConsumerState<HomePage> {
           routine: routineMode ? data : null,
         )),
       );
-      setState(() {
-        showExerciseInProgressTile = true;
-      });
     }
     if (workoutInProgress && mounted){
       showDialog(
@@ -332,9 +353,9 @@ class _HomePageState extends ConsumerState<HomePage> {
 }
 
 class WorkoutInProgressWidget extends ConsumerWidget {
-  final Function hideCallback;
+  final Function discardCallback;
   const WorkoutInProgressWidget({
-    super.key, required this.hideCallback,
+    super.key, required this.discardCallback,
   });
 
   void onTap(BuildContext context) {
@@ -370,8 +391,8 @@ class WorkoutInProgressWidget extends ConsumerWidget {
               StateFulTimeSinceText(startTime: DateTime.tryParse(workoutData['stats']?['startTime'] ?? '') ?? DateTime.now()), // todo add stateful time since widget
               Spacer(),
               IconButton(
-                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
-                onPressed: () => hideCallback(),
+                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                onPressed: () => discardCallback(),
               ),
             ],
           ),
