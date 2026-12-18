@@ -166,12 +166,15 @@ class WorkoutDraftNotifier extends Notifier<WorkoutDraft> {
         e.dispose();
       }
     });
-
-    return WorkoutDraft(
+    final draft = WorkoutDraft(
       items: items,
       startTime: startTime,
       extraStats: extraStats,
     );
+    Future.microtask(() {
+      if (ref.mounted) _persist(val: draft);
+    });
+    return draft;
   }
 
   // loading
@@ -417,10 +420,10 @@ class WorkoutDraftNotifier extends Notifier<WorkoutDraft> {
   }
 
   /// Saves the in-progress workout. Editing an old workout isn't saved as a draft.
-  void _persist() {
+  void _persist({WorkoutDraft? val}) {
     if (seed.editing) return;
     ref.read(currentWorkoutProvider.notifier).writeState(
-      state.isEmpty ? <String, dynamic>{} : state.toStorage(),
+      val?.toStorage() ?? (state.isEmpty ? <String, dynamic>{} : state.toStorage())
     );
   }
 }

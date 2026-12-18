@@ -14,6 +14,15 @@ void main() async{
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await dotenv.load();
+
+  // LiveUpdates.onTap.listen((route) => navigatorKey.currentState?.pushNamed(route)); // todo add these
+    // LiveUpdates.onAction.listen((event) async {
+    // // event.updateId, event.actionId
+    // if (event.actionId == 'stop') {
+    //   await endWorkout();
+    // }
+  // });
+
   // Initialize the encryption service
   await EncryptionService.instance.initialize();
   await Hive.initFlutter(); // Initializes Hive using path_provider

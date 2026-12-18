@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:exercise_app/Functions/live_updates.dart';
 import 'package:exercise_app/Pages/Add_Workout/add_workout_models.dart';
 import 'package:exercise_app/Functions/file_handling.dart';
 import 'package:exercise_app/utils.dart';
@@ -248,10 +249,13 @@ class CurrentWorkoutNotifier extends Notifier<Map<String, dynamic>> {
   }
 
   Future<void> writeState(Map<String, dynamic> data) async {
+    if (data.isEmpty) { endWorkout(); }
+    else if (data.isNotEmpty) { startWorkout(); }
+
     state = data;
     await ref
-        .read(storageServiceProvider)
-        .writeData(data, path: 'current', append: false);
+      .read(storageServiceProvider)
+      .writeData(data, path: 'current', append: false);
   }
 
   Future<void> deleteExercise(String key) async {

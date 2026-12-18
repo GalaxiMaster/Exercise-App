@@ -621,6 +621,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.1"
+  live_updates:
+    dependency: "direct main"
+    description:
+      name: live_updates
+      sha256: "9552a5c4cc21c78a9f18624655e656dbfe03ebf34f968182133cb7e38b158d75"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.7.6"
   logging:
     dependency: transitive
     description:
@@ -1076,4 +1084,4 @@ packages:
     version: "3.1.4"
 sdks:
   dart: ">=3.14.0 <4.0.0"
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"
