@@ -236,6 +236,8 @@ final currentWorkoutAsyncProvider = FutureProvider<Map<String, dynamic>>((ref) a
 });
 
 class CurrentWorkoutNotifier extends Notifier<Map<String, dynamic>> {
+  DateTime? lastRecordedStartTime; // for notification id's
+
   @override
   Map<String, dynamic> build() {
     return ref.watch(currentWorkoutAsyncProvider).value ?? {};
@@ -249,8 +251,12 @@ class CurrentWorkoutNotifier extends Notifier<Map<String, dynamic>> {
   }
 
   Future<void> writeState(Map<String, dynamic> data) async {
-    if (data.isEmpty) { endWorkout(); }
-    else if (data.isNotEmpty) { startWorkout(startTime: DateTime.tryParse(data['stats']?['startTime'])); }
+    // handle start and stopping notifications
+    lastRecordedStartTime = DateTime.tryParse(data['stats']?['startTime'] ?? '') ?? lastRecordedStartTime;
+    if (lastRecordedStartTime != null) {
+      if (data.isEmpty) { endWorkout(startTime: lastRecordedStartTime!); }
+      else if (data.isNotEmpty) { startWorkout(startTime: lastRecordedStartTime!); }
+    }
 
     state = data;
     await ref
