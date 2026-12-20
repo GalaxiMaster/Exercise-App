@@ -122,7 +122,7 @@ Future<void> _load({bool refresh = false}) async {
     }
     _debounce = Timer(const Duration(milliseconds: 300), () async {
       final r = await _social.searchUsers(term);
-      if (mounted) setState(() => _results = r.map((el) => ExerciseUser.fromMap(el, uid: '')).toList());
+      if (mounted) setState(() => _results = r.map((el) => ExerciseUser.fromMap(el)).toList());
     });
   }
 
@@ -142,6 +142,16 @@ Future<void> _load({bool refresh = false}) async {
       context, MaterialPageRoute(builder: (_) => const FriendsScreen()));
 
   Widget _actionFor(String uid) {
+    if (uid.isEmpty) {
+      return FilledButton( // 
+        onPressed: null,
+        style: FilledButton.styleFrom(
+          disabledBackgroundColor: Colors.grey.shade300,
+          disabledForegroundColor: Colors.grey.shade600,
+        ),
+        child:null,
+      );
+    }
     if (_friends.contains(uid)) return const Text('Friends');
     if (_outgoing.contains(uid)) {
       return TextButton(
