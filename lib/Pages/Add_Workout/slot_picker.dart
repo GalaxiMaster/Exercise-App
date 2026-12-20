@@ -226,23 +226,72 @@ class _ExerciseSwitcherSheet extends StatefulWidget {
 }
 
 class _ExerciseSwitcherSheetState extends State<_ExerciseSwitcherSheet> {
-  late _SwitchSource _source = widget.slot != null ? _SwitchSource.routine : _SwitchSource.group;
+  late _SwitchSource _source =
+      widget.slot != null ? _SwitchSource.routine : _SwitchSource.group;
+
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  bool _matches(String label) =>
+      label.toLowerCase().contains(_query.toLowerCase().trim());
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final slot = widget.slot;
     final group = widget.groupMembers;
     final hasBoth = slot != null && group != null;
 
-    return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-            child: hasBoth
-                ? SegmentedButton<_SwitchSource>(
+    // Build the filtered tiles for the active tab.
+    final tiles = <Widget>[];
+    if (_source == _SwitchSource.routine && slot != null) {
+      for (final option in slot.options) {
+        final name = getDisplayName(widget.exercises, option.exercise);
+        if (!_matches(name.toString())) continue;
+        tiles.add(
+          SlotOptionTile(
+            exercise: option.exercise,
+            name: name,
+            option: option,
+            target: slot.targetFor(option),
+            selected: option.exercise == widget.current,
+            onTap: () => Navigator.pop(context, option.exercise),
+          ),
+        );
+      }
+    } else if (group != null) {
+      for (final member in group.entries) {
+        if (!_matches(member.key.toString())) continue;
+        tiles.add(
+          _GroupMemberTile(
+            exercise: member.value.toString(),
+            label: member.key.toString(),
+            selected: member.value == widget.current,
+            onTap: () => Navigator.pop(context, member.value.toString()),
+          ),
+        );
+      }
+    }
+
+    return Padding(
+      // keeps the sheet above the keyboard
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.7,
+          child: Column(
+            children: [
+              const SizedBox(height: 16),
+              if (hasBoth)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: SegmentedButton<_SwitchSource>(
                     showSelectedIcon: false,
                     style: const ButtonStyle(visualDensity: VisualDensity.compact),
                     segments: const [
@@ -258,28 +307,61 @@ class _ExerciseSwitcherSheetState extends State<_ExerciseSwitcherSheet> {
                     selected: {_source},
                     onSelectionChanged: (selection) =>
                         setState(() => _source = selection.first),
-                  )
-                : null
-          ),
-          if (_source == _SwitchSource.routine && slot != null)
-            for (final option in slot.options)
-              SlotOptionTile(
-                exercise: option.exercise,
-                name: getDisplayName(widget.exercises, option.exercise),
-                option: option,
-                target: slot.targetFor(option),
-                selected: option.exercise == widget.current,
-                onTap: () => Navigator.pop(context, option.exercise),
-              )
-          else if (group != null)
-            for (final member in group.entries)
-              _GroupMemberTile(
-                exercise: member.value.toString(),
-                label: member.key.toString(),
-                selected: member.value == widget.current,
-                onTap: () => Navigator.pop(context, member.value.toString()),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: TextField(
+                  controller: _searchController,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (v) => setState(() => _query = v),
+                  decoration: InputDecoration(
+                    hintText: 'Search exercises',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+                    filled: true,
+                    fillColor:
+                        theme.colorScheme.surfaceContainerHighest.withAlpha(120),
+                    contentPadding: EdgeInsets.zero,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
               ),
-        ],
+              Expanded(
+                child: tiles.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.search_off_rounded,
+                                size: 48, color: theme.hintColor),
+                            const SizedBox(height: 8),
+                            Text('No exercises found',
+                                style: TextStyle(color: theme.hintColor)),
+                          ],
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        children: tiles,
+                      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,7 +1,7 @@
 name: exercise_app
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.9.5+52
+version: 1.9.8+55
 
 environment:
   sdk: ^3.5.0

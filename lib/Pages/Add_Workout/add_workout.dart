@@ -124,7 +124,7 @@ class AddWorkoutState extends ConsumerState<AddWorkout> {
         result.selectedExercises.length == 1 &&
         groupCount > 1) {
       final entry = _state.entryNamed(first);
-      if (entry != null) await _switchExerciseInGroup(entry);
+      if (entry != null) await _openSwitcher(entry);
     }
     if (!mounted) return;
 
@@ -145,50 +145,25 @@ class AddWorkoutState extends ConsumerState<AddWorkout> {
     if (newName != null) _draft.swapExercise(entry, newName);
   }
 
-  Future<void> _switchExerciseInGroup(ExerciseEntry entry) async {
+  Future<void> _openSwitcher(ExerciseEntry entry) async {
     final exercises = ref.read(exercisesProvider);
     final groups = ref.read(exerciseGroupingProvider);
-    final Map? groupData = groups[exercises[entry.name]?.group];
-    if (groupData == null) return;
-
-    final String? newName = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
-        child: ListView.builder(
-          itemCount: groupData.length,
-          itemBuilder: (context, index) {
-            final MapEntry item = groupData.entries.toList()[index];
-            final bool isCurrent = item.value == entry.name;
-            return InkWell(
-              onTap: () => Navigator.pop(context, item.value),
-              child: Container(
-                height: 60,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  color: isCurrent ? Colors.grey.withAlpha(50) : Colors.transparent,
-                ),
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Image.asset(
-                        "assets/Exercises/${item.value}.png",
-                        height: 50,
-                        width: 50,
-                      ),
-                    ),
-                    Expanded(child: Text(item.key)),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+    final Map? members = groups[exercises[entry.name]?.group];
+ 
+    final chosen = await showExerciseSwitcher(
+      context,
+      current: entry.name,
+      exercises: exercises,
+      slot: entry.slot,
+      groupMembers: members,
     );
-    if (!mounted || newName == null) return;
-    _draft.swapExercise(entry, newName);
+    if (!mounted || chosen == null || chosen == entry.name) return;
+ 
+    if (!_draft.swapExercise(entry, chosen)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('That exercise is already in this workout')),
+      );
+    }
   }
 
   Future<void> _confirm() async {
@@ -321,27 +296,6 @@ class AddWorkoutState extends ConsumerState<AddWorkout> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('That exercise is already in this workout')),
     );
-  }
-
-    Future<void> _openSwitcher(ExerciseEntry entry) async {
-    final exercises = ref.read(exercisesProvider);
-    final groups = ref.read(exerciseGroupingProvider);
-    final Map? members = groups[exercises[entry.name]?.group];
- 
-    final chosen = await showExerciseSwitcher(
-      context,
-      current: entry.name,
-      exercises: exercises,
-      slot: entry.slot,
-      groupMembers: members,
-    );
-    if (!mounted || chosen == null || chosen == entry.name) return;
- 
-    if (!_draft.swapExercise(entry, chosen)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('That exercise is already in this workout')),
-      );
-    }
   }
 
   // exercise card
