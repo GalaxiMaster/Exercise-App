@@ -250,7 +250,7 @@ class CurrentWorkoutNotifier extends Notifier<Map<String, dynamic>> {
 
   Future<void> writeState(Map<String, dynamic> data) async {
     if (data.isEmpty) { endWorkout(); }
-    else if (data.isNotEmpty) { startWorkout(); }
+    else if (data.isNotEmpty) { startWorkout(startTime: DateTime.tryParse(data['stats']?['startTime'])); }
 
     state = data;
     await ref

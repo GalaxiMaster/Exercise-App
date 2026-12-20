@@ -1,14 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:live_updates/live_updates.dart';
 
-Future<void> startWorkout() async {
+Future<void> startWorkout({DateTime? startTime}) async {
   if (!await LiveUpdates.requestPermission()) return;
+debugPrint('LiveUpdates diagnose: ${await LiveUpdates.diagnose()}');
+debugPrint('Can post promoted: ${await LiveUpdates.canPostPromotedNotifications()}');
 
   await LiveUpdates.startOrUpdate(
-    'workout',
+    'workout-${startTime.toString()}',
     LiveUpdateContent(
       title: 'Workout',
       body: 'In progress',
-      timer: LiveUpdateTimer.stopwatch(DateTime.now()),
+      timer: LiveUpdateTimer.stopwatch(startTime ?? DateTime.now()),
       // route: '/workout' // todo add ontap location (init code in main)
       // actions: [
       //   LiveUpdateAction(
@@ -22,7 +25,7 @@ Future<void> startWorkout() async {
 }
 
 Future<void> endWorkout() async {
-  final update = await LiveUpdates.find('workout');
+  final update = await LiveUpdates.find('workout1');
   await update?.end(dismissAfter: Duration.zero);
 }
 
