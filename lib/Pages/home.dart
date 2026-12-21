@@ -108,7 +108,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                           return _buildRoutineBox(data: routine.value, id: routine.key, workoutInProgress: workoutInProgress);
                         },
                       )
-                      : const Text("No routines available")
+                      : const Text("No routines available"),
+                      
+                    if (workoutInProgress) SizedBox(height: 75)
                   ],
                 ),
               ),
