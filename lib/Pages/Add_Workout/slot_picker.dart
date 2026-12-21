@@ -1,5 +1,7 @@
 import 'package:exercise_app/Pages/Routines/routines_draft_notifier.dart';
+import 'package:exercise_app/Providers/providers.dart';
 import 'package:exercise_app/utils.dart'; // getDisplayName
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "3 x 8-10", or an empty string when nothing is planned.
@@ -207,8 +209,15 @@ Future<String?> showExerciseSwitcher(
 }
 
 enum _SwitchSource { routine, group }
+enum SortType { 
+  alphabetical('alphabetical'), 
+  frequency('frequency');
 
-class _ExerciseSwitcherSheet extends StatefulWidget {
+  const SortType(this.storageKey);
+  final String storageKey;
+}
+
+class _ExerciseSwitcherSheet extends ConsumerStatefulWidget {
   const _ExerciseSwitcherSheet({
     required this.current,
     required this.exercises,
@@ -222,12 +231,11 @@ class _ExerciseSwitcherSheet extends StatefulWidget {
   final Map? groupMembers;
 
   @override
-  State<_ExerciseSwitcherSheet> createState() => _ExerciseSwitcherSheetState();
+  ConsumerState<_ExerciseSwitcherSheet> createState() => _ExerciseSwitcherSheetState();
 }
 
-class _ExerciseSwitcherSheetState extends State<_ExerciseSwitcherSheet> {
-  late _SwitchSource _source =
-      widget.slot != null ? _SwitchSource.routine : _SwitchSource.group;
+class _ExerciseSwitcherSheetState extends ConsumerState<_ExerciseSwitcherSheet> {
+  late _SwitchSource _source = widget.slot != null ? _SwitchSource.routine : _SwitchSource.group;
 
   final _searchController = TextEditingController();
   String _query = '';
@@ -238,8 +246,22 @@ class _ExerciseSwitcherSheetState extends State<_ExerciseSwitcherSheet> {
     super.dispose();
   }
 
-  bool _matches(String label) =>
-      label.toLowerCase().contains(_query.toLowerCase().trim());
+  bool _matches(String label) => label.toLowerCase().contains(_query.toLowerCase().trim());
+
+  /// exercise id -> number of days it appears in the history.
+  Map<String, int> _usageCounts(Map? history) {
+    final counts = <String, int>{};
+    if (history == null) return counts;
+    for (final day in history.values) {
+      final sets = day is Map ? day['sets'] : null;
+      if (sets is! Map) continue;
+      for (final id in sets.keys) {
+        final key = id.toString();
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -247,15 +269,23 @@ class _ExerciseSwitcherSheetState extends State<_ExerciseSwitcherSheet> {
     final slot = widget.slot;
     final group = widget.groupMembers;
     final hasBoth = slot != null && group != null;
+    final sortType = ref.watch(settingsProvider.select((data)=>data.value?['groupPopupSort'])) ?? SortType.alphabetical;
 
-    // Build the filtered tiles for the active tab.
-    final tiles = <Widget>[];
+    // null while loading; _usageCounts handles that.
+    final history = ref.watch(workoutDataProvider).value;
+
+    // Keep the id and label next to each tile so we can sort on them.
+    final entries = <({String id, String label, Widget tile})>[];
+
     if (_source == _SwitchSource.routine && slot != null) {
       for (final option in slot.options) {
         final name = getDisplayName(widget.exercises, option.exercise);
-        if (!_matches(name.toString())) continue;
-        tiles.add(
-          SlotOptionTile(
+        final label = name.toString();
+        if (!_matches(label)) continue;
+        entries.add((
+          id: option.exercise,
+          label: label,
+          tile: SlotOptionTile(
             exercise: option.exercise,
             name: name,
             option: option,
@@ -263,21 +293,42 @@ class _ExerciseSwitcherSheetState extends State<_ExerciseSwitcherSheet> {
             selected: option.exercise == widget.current,
             onTap: () => Navigator.pop(context, option.exercise),
           ),
-        );
+        ));
       }
     } else if (group != null) {
       for (final member in group.entries) {
-        if (!_matches(member.key.toString())) continue;
-        tiles.add(
-          _GroupMemberTile(
+        final label = member.key.toString();
+        if (!_matches(label)) continue;
+        entries.add((
+          id: member.value.toString(),
+          label: label,
+          tile: _GroupMemberTile(
             exercise: member.value.toString(),
-            label: member.key.toString(),
+            label: label,
             selected: member.value == widget.current,
             onTap: () => Navigator.pop(context, member.value.toString()),
           ),
-        );
+        ));
       }
     }
+
+    int byName(
+      ({String id, String label, Widget tile}) a,
+      ({String id, String label, Widget tile}) b,
+    ) => a.label.toLowerCase().compareTo(b.label.toLowerCase());
+
+    switch (sortType) {
+      case SortType.alphabetical:
+        entries.sort(byName);
+      case SortType.frequency:
+        final counts = _usageCounts(history);
+        entries.sort((a, b) {
+          final diff = (counts[b.id] ?? 0).compareTo(counts[a.id] ?? 0);
+          return diff != 0 ? diff : byName(a, b); // ties fall back to A-Z
+        });
+    }
+
+    final tiles = entries.map((e) => e.tile).toList();
 
     return Padding(
       // keeps the sheet above the keyboard
@@ -311,53 +362,79 @@ class _ExerciseSwitcherSheetState extends State<_ExerciseSwitcherSheet> {
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: TextField(
-                  controller: _searchController,
-                  textInputAction: TextInputAction.search,
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    hintText: 'Search exercises',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _query = '');
-                            },
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        textInputAction: TextInputAction.search,
+                        onChanged: (v) => setState(() => _query = v),
+                        decoration: InputDecoration(
+                          hintText: 'Search exercises',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: _query.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.close_rounded),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _query = '');
+                                  },
+                                ),
+                          filled: true,
+                          fillColor: theme.colorScheme.surfaceContainerHighest
+                              .withAlpha(120),
+                          contentPadding: EdgeInsets.zero,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
                           ),
-                    filled: true,
-                    fillColor:
-                        theme.colorScheme.surfaceContainerHighest.withAlpha(120),
-                    contentPadding: EdgeInsets.zero,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    // todo figure out why PopupMenu swiped to the next page on click. 
+                    // MenuAnchor is subsituting for now
+                    MenuAnchor( 
+                      alignmentOffset: Offset(-50, -50),
+                      menuChildren: [
+                        MenuItemButton(
+                          onPressed: () => ref.read(settingsProvider.notifier).setGroupPopupFilter(SortType.alphabetical),
+                          child: const Text('Alphabetical'),
+                        ),
+                        MenuItemButton(
+                          onPressed: () => ref.read(settingsProvider.notifier).setGroupPopupFilter(SortType.frequency),
+                          child: const Text('Most used'),
+                        ),
+                      ],
+                      builder: (context, controller, _) => IconButton(
+                        icon: const Icon(Icons.filter_list),
+                        onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Expanded(
                 child: tiles.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.search_off_rounded,
-                                size: 48, color: theme.hintColor),
-                            const SizedBox(height: 8),
-                            Text('No exercises found',
-                                style: TextStyle(color: theme.hintColor)),
-                          ],
-                        ),
-                      )
-                    : ListView(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        children: tiles,
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.search_off_rounded,
+                              size: 48, color: theme.hintColor),
+                          const SizedBox(height: 8),
+                          Text('No exercises found',
+                              style: TextStyle(color: theme.hintColor)),
+                        ],
                       ),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      children: tiles,
+                    ),
               ),
             ],
           ),
@@ -367,8 +444,6 @@ class _ExerciseSwitcherSheetState extends State<_ExerciseSwitcherSheet> {
   }
 }
 
-/// One member of an exercise group (image and name), the same look the group
-/// switcher always had.
 class _GroupMemberTile extends StatelessWidget {
   const _GroupMemberTile({
     required this.exercise,

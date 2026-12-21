@@ -102,13 +102,13 @@ class _WorkoutListState extends ConsumerState<WorkoutList> {
             if (selectedItems.contains(exerciseData.id)){
               selectedItems.remove(exerciseData.id);
               if (selectedItems.isEmpty){
-                multiSelect == false;
+                multiSelect = false;
               }
             }else{
               if (!multiSelect){
                 multiSelect = true;
               }
-              selectedItems.add(exerciseData.name);
+              selectedItems.add(exerciseData.id);
             }  
           });
         }

@@ -106,7 +106,7 @@ class AddWorkoutState extends ConsumerState<AddWorkout> {
   // actions
 
   Future<void> _addExercise() async {
-    final Map workoutData = ref.read(workoutDataProvider).value ?? const {};
+    final Map workoutData = ref.read(workoutDataProvider).value ?? const {}; // todo move to inside the workout list instead of passing it through
     final ChooseExerciseResponse? result = await Navigator.push(
       context,
       MaterialPageRoute(

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:exercise_app/Functions/live_updates.dart';
 import 'package:exercise_app/Pages/Add_Workout/add_workout_models.dart';
 import 'package:exercise_app/Functions/file_handling.dart';
+import 'package:exercise_app/Pages/Add_Workout/slot_picker.dart';
 import 'package:exercise_app/utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +50,17 @@ class SettingsNotifier extends AsyncNotifier<Map<String, dynamic>> {
 
     state = AsyncData(updatedSettings);
     ref.read(storageServiceProvider).writeKey('Muscle Goals', muscleGoals, path: 'settings');
+  }
+  void setGroupPopupFilter(SortType sortType) {
+    final currentSettings = state.value ?? {};
+
+    final updatedSettings = {
+      ...currentSettings,
+      'groupPopupSort': sortType,
+    };
+
+    state = AsyncData(updatedSettings);
+    ref.read(storageServiceProvider).writeKey('groupPopupSort', sortType.storageKey, path: 'settings');
   }
 }
 

@@ -1,3 +1,4 @@
+import 'package:exercise_app/Pages/Add_Workout/slot_picker.dart';
 import 'package:exercise_app/utils.dart';
 import 'package:exercise_app/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,6 +89,16 @@ class StorageService {
         settings[key] = defaultSettings[key];
       }
     }
+
+    // enum conversions
+    // todo clean up
+    if (settings.containsKey('groupPopupSort')) {
+      final int index = SortType.values.indexOf(settings['groupPopupSort']);
+      if (index != -1) {
+        settings['groupPopupSort'] = SortType.values[index];
+      }
+    }
+
     return settings;
   }
 
