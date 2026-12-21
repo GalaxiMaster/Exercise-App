@@ -54,6 +54,10 @@ class AddWorkoutState extends ConsumerState<AddWorkout> {
   // read the current draft value
   WorkoutDraft get _state => ref.read(workoutDraftProvider(_seed));
 
+  final Map<Object, GlobalKey> _cardKeys = {};
+
+  GlobalKey _cardKey(Object id) => _cardKeys.putIfAbsent(id, () => GlobalKey());
+
   @override
   void dispose() {
     _scrollController.dispose();
@@ -129,7 +133,7 @@ class AddWorkoutState extends ConsumerState<AddWorkout> {
     if (!mounted) return;
 
     if (_scrollController.hasClients) {
-      _scrollController.jumpTo(_scrollController.position.maxScrollExtent + 300);
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent + 300); // todo calculate height of all items
     }
   }
 
@@ -140,9 +144,36 @@ class AddWorkoutState extends ConsumerState<AddWorkout> {
         builder: (context) => const WorkoutList(setting: 'choose', multiSelect: false),
       ),
     );
-    if (!mounted) return;
-    final newName = response?.selectedExercises.first;
-    if (newName != null) _draft.swapExercise(entry, newName);
+    if (!mounted || response == null || response.selectedExercises.isEmpty) return;
+
+    final newName = response.selectedExercises.first;
+    if (newName == entry.name) return;
+
+    if (!_draft.swapExercise(entry, newName)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('That exercise is already in this workout')),
+      );
+      return;
+    }
+
+    _scrollToExercise(newName);
+  }
+
+  void _scrollToExercise(String name) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final entry = _state.entryNamed(name);
+      if (entry == null) return;
+      final cardContext = _cardKeys[entry.id]?.currentContext;
+      if (cardContext == null) return;
+
+      Scrollable.ensureVisible(
+        cardContext,
+        alignment: 0, // card sits at the top of the screen
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    });
   }
 
   Future<void> _openSwitcher(ExerciseEntry entry) async {
@@ -306,7 +337,7 @@ class AddWorkoutState extends ConsumerState<AddWorkout> {
     Map<String, Exercise> exercises,
   ) {
     return Column(
-      key: ValueKey(entry.id),
+      key: _cardKey(entry.id),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(

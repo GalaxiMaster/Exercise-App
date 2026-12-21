@@ -93,7 +93,7 @@ class StorageService {
     // enum conversions
     // todo clean up
     if (settings.containsKey('groupPopupSort')) {
-      final int index = SortType.values.indexOf(settings['groupPopupSort']);
+      final int index = SortType.values.indexWhere((e) => e.storageKey == settings['groupPopupSort']);
       if (index != -1) {
         settings['groupPopupSort'] = SortType.values[index];
       }
