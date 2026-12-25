@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:paged_vertical_calendar/paged_vertical_calendar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/material.dart' as legacy; // todo remove dependency, however in debug mode, PagedCalendarWidget breaks using the new material (last update 16 months ago)
 
 enum CalendarTimeOptions {
   month('Month'), year('Year'), multiYear('Multi year');
@@ -132,95 +133,98 @@ class CalendarWidgetState extends ConsumerState<CalendarWidget> {
         if (widget.exerciseData.isNotEmpty) 
         StreakRestRow(exerciseData: widget.exerciseData),
         Expanded(
-          child: PagedVerticalCalendar(
-            key: ValueKey(widget.exerciseData.length),
-            minDate: firstTime,
-            maxDate: DateTime.now().add(const Duration(days: 31)),
-            dayBuilder: (context, date) {
-              bool isHighlighted = widget.highlightedDays.any((highlightedDay) =>
-                  date.year == highlightedDay.year &&
-                  date.month == highlightedDay.month &&
-                  date.day == highlightedDay.day);
-              bool isToday = date.year == DateTime.now().year &&
-                  date.month == DateTime.now().month &&
-                  date.day == DateTime.now().day;
-
-              List<Color> highlightedColors = [];
-
-              final String dayPrefix = DateFormat('yyyy-MM-dd').format(date);
-              final List<String> dayKeys = widget.exerciseData.keys.where(
-                (key)=> key.startsWith(dayPrefix)
-              ).toList();
-
-              for (String key in dayKeys) {
-                String? routineId = widget.exerciseData[key]?['stats']?['routineId'];
-
-                if (routineId != null) {
-                  Color? color = ref.read(routineDataProvider.notifier).getColorForRoutine(routineId);
-                  if (color != null) {
-                    highlightedColors.add(color);
-                  }
-                } else {
-                  highlightedColors.add(Colors.blue);
-                }
-              }
-              final sweepData = generateHardSweep(highlightedColors);
-              return GestureDetector(
-                onTap: () {
-                  if (widget.highlightedDays.any((highlightedDay) =>
-                      date.year == highlightedDay.year &&
-                      date.month == highlightedDay.month &&
-                      date.day == highlightedDay.day)) 
-                    {
-                    Map<String, dynamic> daysData = {};
-                    for (var day in widget.exerciseData.keys){
-                      if (day.split(' ')[0] == DateFormat('yyy-MM-dd').format(date)){
-                        daysData.addAll({day : widget.exerciseData[day]});
-                      }
+          child: legacy.Material(
+            type: legacy.MaterialType.transparency, // todo figure out why titles are dim
+            child: PagedVerticalCalendar(
+              key: ValueKey(widget.exerciseData.length),
+              minDate: firstTime,
+              maxDate: DateTime.now().add(const Duration(days: 31)),
+              dayBuilder: (context, date) {
+                bool isHighlighted = widget.highlightedDays.any((highlightedDay) =>
+                    date.year == highlightedDay.year &&
+                    date.month == highlightedDay.month &&
+                    date.day == highlightedDay.day);
+                bool isToday = date.year == DateTime.now().year &&
+                    date.month == DateTime.now().month &&
+                    date.day == DateTime.now().day;
+            
+                List<Color> highlightedColors = [];
+            
+                final String dayPrefix = DateFormat('yyyy-MM-dd').format(date);
+                final List<String> dayKeys = widget.exerciseData.keys.where(
+                  (key)=> key.startsWith(dayPrefix)
+                ).toList();
+            
+                for (String key in dayKeys) {
+                  String? routineId = widget.exerciseData[key]?['stats']?['routineId'];
+            
+                  if (routineId != null) {
+                    Color? color = ref.read(routineDataProvider.notifier).getColorForRoutine(routineId);
+                    if (color != null) {
+                      highlightedColors.add(color);
                     }
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => DayScreen(
-                          date: date,
-                          dayKeys: daysData.keys.toList(),
-                        ),
-                      )
-                    );
+                  } else {
+                    highlightedColors.add(Colors.blue);
                   }
-                },
-                child: Transform.scale(
-                  scale: 0.8,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: isToday && !isHighlighted? Border.all(
-                        color: Colors.blue,
-                        width: 2,
-                      ) : null,
-                      gradient: SweepGradient(
-                        center: Alignment.center,
-                        // Rotates the start point from 3 o'clock to 12 o'clock
-                        transform: const GradientRotation(-pi / 2),
-                        colors: sweepData['colors'],
-                        stops: sweepData['stops'],
+                }
+                final sweepData = generateHardSweep(highlightedColors);
+                return GestureDetector(
+                  onTap: () {
+                    if (widget.highlightedDays.any((highlightedDay) =>
+                        date.year == highlightedDay.year &&
+                        date.month == highlightedDay.month &&
+                        date.day == highlightedDay.day)) 
+                      {
+                      Map<String, dynamic> daysData = {};
+                      for (var day in widget.exerciseData.keys){
+                        if (day.split(' ')[0] == DateFormat('yyy-MM-dd').format(date)){
+                          daysData.addAll({day : widget.exerciseData[day]});
+                        }
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => DayScreen(
+                            date: date,
+                            dayKeys: daysData.keys.toList(),
+                          ),
+                        )
+                      );
+                    }
+                  },
+                  child: Transform.scale(
+                    scale: 0.8,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        border: isToday && !isHighlighted? Border.all(
+                          color: Colors.blue,
+                          width: 2,
+                        ) : null,
+                        gradient: SweepGradient(
+                          center: Alignment.center,
+                          // Rotates the start point from 3 o'clock to 12 o'clock
+                          transform: const GradientRotation(-pi / 2),
+                          colors: sweepData['colors'],
+                          stops: sweepData['stops'],
+                        ),
+                        shape: BoxShape.circle,
                       ),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        '${date.day}',
-                        style: TextStyle(
-                          fontSize: 19,
-                          color: averageLuminance(highlightedColors) > 0.4
-                            ? Colors.black
-                            : Colors.white
+                      child: Center(
+                        child: Text(
+                          '${date.day}',
+                          style: TextStyle(
+                            fontSize: 19,
+                            color: averageLuminance(highlightedColors) > 0.4
+                              ? Colors.black
+                              : Colors.white
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ],
